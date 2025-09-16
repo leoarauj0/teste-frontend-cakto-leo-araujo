@@ -1,40 +1,125 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+# Mini Checkout de Produto Digital
 
-## Getting Started
+Checkout mobile-first para venda de curso digital com **PIX (0%)** e **Cartão** (1–12x), resumo dinâmico e foco em conversão.
 
-First, run the development server:
+**Stack**: Next.js (Pages Router) + TypeScript + TailwindCSS
+
+## ✨ Funcionalidades
+
+- Calculadora de taxas:
+  - PIX: **0%**
+  - Cartão 1x: **3,99%**
+  - Cartão 2–12x: **4,99% + 2% por parcela extra**
+- Formulário com validações:
+  - Email com validação leve
+  - CPF com máscara e dígitos verificadores
+- Resumo dinâmico (taxa + líquido do produtor) refletindo método/parcelas
+- Destaque PIX (0%) e economia
+- UX:
+  - Coluna direita **sticky** (Resumo), coluna esquerda com **scroll invisível**
+  - Loading no botão “Finalizar compra”
+  - Modal glass de sucesso + **confetti**
+- A11Y: labels, `aria-invalid`, `aria-live`, `aria-labelledby`
+
+---
+
+## Como rodar localmente
+
+### Requisitos
+
+- Node 18.17+ ou 20.8+
+- npm ou yarn
+
+### Instalação
 
 ```bash
+# com npm
+npm i
 npm run dev
-# or
+
+# com yarn
+yarn
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Testes (opcional)
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+### O projeto inclui testes unitários de CPF e taxas com Vitest.
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+- npm run test
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+# ou
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- pnpm test
 
-## Learn More
+## Decisões técnicas (resumo)
 
-To learn more about Next.js, take a look at the following resources:
+Pages Router + getStaticProps + ISR (revalidate)
+Mantém o projeto simples e compatível com o layout desejado, com atualização automática de preço sem rebuild.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+Estado global com CheckoutProvider (Context + Reducer)
+Sincroniza formulário (coluna esquerda) e resumo (coluna direita sticky) sem prop-drilling; evita re-render desnecessário com useMemo.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Regras de negócio em lib/
+Cálculos de taxa/parcelas em centavos para precisão; CPF com máscara/validação por dígitos verificadores.
 
-## Deploy on Vercel
+UX/Conversão
+Destaque do PIX 0%, feedback de erro sem bloquear digitação, overlay didático no botão desabilitado, microanimações e modal de sucesso.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Modelo de taxa: adotado taxa no comprador, ao parcelar no cartão, o total pago pelo comprador aumenta (valor + taxa), e o produtor recebe o valor cheio do produto. A UI do resumo exibe “Taxa do pagamento” e “Total com taxa”, além da “Economia pagando PIX (0%)”.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+## Estrutura (resumida)
+
+src/
+pages/
+checkout.tsx # página principal (esq: form; dir: resumo sticky)
+api/checkout.ts # API mock (POST)
+components/
+checkout/
+Checkout.tsx # formulário + pagamento (Client)
+CheckoutContext.tsx # estado global do checkout
+SummaryLiveRight.tsx # resumo dinâmico (derivado do estado)
+ItemCard.tsx # card do produto (esquerda)
+Coupon.tsx # accordion de cupom (mock)
+GuaranteeBanner.tsx # banner de garantia
+Summary.tsx # painel de resumo (UI)
+ui/
+Button.tsx Card.tsx Field.tsx Modal.tsx Confetti.tsx
+lib/
+product.ts cpf.ts fees.ts currency.ts types.ts
+styles/
+globals.css # Tailwind
+
+## API
+
+### POST /api/checkout
+
+Body (JSON):
+
+```bash
+{ "productId": 1, "email": "a@b.com", "cpf": "00000000000", "method": "pix|card", "parcels": 1 }
+```
+
+- Resposta 200:
+
+```bash
+{ "paymentIntentId": "pi_mock_xxx" }
+```
+
+- Erros: 400 (dados inválidos), 405 (método), 500 (genérico).
+
+## Qualidade & A11Y
+
+- A11Y: aria-labelledby, aria-invalid, mensagens com aria-live
+
+- Performance: cálculos e form controlados com useMemo/reducer; ISR
+
+- CSS: Tailwind, scroll isolado à esquerda, sticky confiável à direita
+
+## Próximos passos
+
+- Paleta de brand (tokens) e temas
+
+- Integração real com PSP (PIX copia-e-cola / cartão tokenizado)
+
+- E2E (Playwright) e métricas Web Vitals
